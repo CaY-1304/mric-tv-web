@@ -1,0 +1,1297 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07070B">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TV">
+<title>TV</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="96x96" href="icons/favicon-96.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&display=swap">
+<style>
+/* TV — lecteur Xtream, version web (ordinateur + mobile). Même esprit que l'app TV : fond sombre, Outfit, peu de texte. */
+:root{
+  --bg:#07070B; --ink:#fff; --ink2:rgba(255,255,255,.78); --ink3:rgba(255,255,255,.55);
+  --glass:rgba(255,255,255,.1); --glass2:rgba(255,255,255,.18); --line:rgba(255,255,255,.16);
+  --dark:#111; --live:#FF3B5C; --gold:#FFC23D;
+  --font:'Outfit',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --gut:max(16px,env(safe-area-inset-left,0px)); --gutr:max(16px,env(safe-area-inset-right,0px));
+  --bar:64px; color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.4 var(--font);overscroll-behavior-y:none}
+body::before{content:"";position:fixed;top:0;right:0;bottom:0;left:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60vmax 60vmax at 12% 8%,rgba(29,59,255,.5),transparent 70%),radial-gradient(55vmax 55vmax at 92% 40%,rgba(122,11,192,.42),transparent 70%),linear-gradient(rgba(7,7,11,.2),rgba(7,7,11,.85))}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+h1{font-weight:300;font-size:clamp(28px,5vw,44px);letter-spacing:-.03em;margin:0;text-wrap:balance}
+h2{font-weight:400;font-size:17px;color:var(--ink2);margin:0}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+svg.ic{width:1.15em;height:1.15em;flex:none;fill:currentColor}
+
+/* Navigation : barre en haut sur ordinateur, en bas sur mobile */
+#nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;padding:14px var(--gutr) 14px var(--gut);padding-top:max(14px,env(safe-area-inset-top,0px));
+  background:linear-gradient(rgba(7,7,11,.92),rgba(7,7,11,.6) 70%,transparent)}
+#nav button{display:flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:99px;color:var(--ink2);font-size:17px}
+#nav button[aria-current=page]{background:var(--glass2);color:#fff}
+#nav .sp{flex:1}
+#view{padding:8px var(--gutr) 40px var(--gut);max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+@media (max-width:760px){
+  #nav{position:fixed;top:auto;bottom:0;left:0;right:0;justify-content:space-around;gap:0;padding:6px var(--gutr) max(6px,env(safe-area-inset-bottom,0px)) var(--gut);background:rgba(10,10,16,.96);border-top:1px solid var(--line)}
+  #nav button{flex-direction:column;gap:2px;height:52px;padding:0 6px;font-size:11px;border-radius:14px;flex:1;justify-content:center}
+  #nav button svg{width:22px;height:22px}
+  #nav .sp{display:none}
+  #view{padding-top:max(18px,env(safe-area-inset-top,0px));padding-bottom:calc(var(--bar) + 40px + env(safe-area-inset-bottom,0px))}
+}
+
+/* Pastilles (catégories, saisons, pays) */
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*var(--gutr)) 0 calc(-1*var(--gut));padding:2px var(--gutr) 2px var(--gut)}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:40px;padding:0 16px;border-radius:99px;background:var(--glass);color:var(--ink2);white-space:nowrap;display:flex;align-items:center;gap:8px}
+.chip[aria-pressed=true]{background:#fff;color:var(--dark)}
+
+/* Rangées horizontales et grilles d'affiches */
+.row{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*var(--gutr)) 0 calc(-1*var(--gut));padding:4px var(--gutr) 4px var(--gut);scroll-snap-type:x proximity;scroll-padding-left:var(--gut)}
+.row::-webkit-scrollbar{display:none}
+.row>*{flex:none;scroll-snap-align:start}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:16px 14px}
+@media (max-width:480px){.grid{grid-template-columns:repeat(3,1fr);gap:14px 10px}}
+.card{display:flex;flex-direction:column;gap:8px;min-width:0}
+.row .card{width:132px}
+.poster{position:relative;aspect-ratio:2/3;border-radius:14px;overflow:hidden;border:1px solid var(--line);display:flex;align-items:flex-end;padding:10px;font-size:14px;line-height:1.2}
+.poster img{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover}
+.poster .tag{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.75);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:500}
+.poster .bar{position:absolute;left:10px;right:10px;bottom:8px}
+.card .name{font-size:14px;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bar{height:3px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden}
+.bar>i{display:block;height:100%;background:#fff;border-radius:9px}
+
+/* Chaînes */
+.list{display:flex;flex-direction:column;gap:2px}
+.ch{display:flex;align-items:center;gap:6px;border-radius:16px}
+.ch:hover{background:var(--glass)}
+.ch .go{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:10px 8px 10px 10px}
+.logo{position:relative;width:52px;height:52px;border-radius:13px;flex:none;display:grid;place-items:center;font-weight:500;font-size:16px;overflow:hidden}
+.logo img{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:contain;background:#15161B;padding:6px}
+.ch .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ch .n{font-weight:500;font-size:17px}
+.ch .now{font-size:14px;color:var(--ink3)}
+.ch .bar{max-width:320px}
+.star{width:44px;height:44px;display:grid;place-items:center;color:var(--ink3);flex:none;border-radius:99px}
+.star[aria-pressed=true]{color:var(--gold)}
+.row .chcard{width:210px;border-radius:16px;border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:10px;background:rgba(0,0,0,.25)}
+.chcard .top{display:flex;align-items:center;gap:10px}
+.chcard .logo{width:40px;height:40px;border-radius:10px;font-size:13px}
+
+/* Champs et boutons */
+.field{display:flex;align-items:center;gap:12px;height:54px;padding:0 18px;border-radius:16px;background:var(--glass);border:1px solid var(--line)}
+.field input{flex:1;min-width:0;background:none;border:0;outline:0;font-size:18px}
+.field input::placeholder{color:var(--ink3)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:50px;padding:0 24px;border-radius:99px;background:#fff;color:var(--dark);font-weight:500;font-size:17px;text-decoration:none}
+.btn.ghost{background:var(--glass);color:#fff}
+.btn[disabled]{opacity:.5}
+.muted{color:var(--ink3);font-size:14px}
+.empty{color:var(--ink3);padding:30px 0}
+
+/* Connexion */
+#login{max-width:440px;margin:0 auto;padding:max(48px,10vh) var(--gutr) 40px var(--gut);display:flex;flex-direction:column;gap:14px}
+#login h1{margin-bottom:10px}
+#login .err{color:#FF8FA3;min-height:1.4em}
+
+/* Fiche (film, série) : panneau du bas sur mobile, fenêtre sur ordinateur */
+#sheet{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+#sheet .panel{width:min(760px,100%);max-height:92%;overflow-y:auto;background:#12131A;border-radius:24px 24px 0 0;padding:22px var(--gutr) max(26px,env(safe-area-inset-bottom,0px)) var(--gut);display:flex;flex-direction:column;gap:16px;border:1px solid var(--line);border-bottom:0}
+@media (min-width:761px){#sheet{align-items:center}#sheet .panel{border-radius:24px;border-bottom:1px solid var(--line);padding:28px}}
+.head{display:flex;gap:16px;align-items:flex-start}
+.head .poster{width:108px;flex:none}
+.head .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.head h1{font-size:clamp(24px,4vw,34px)}
+.plot{color:var(--ink2);font-size:15px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.close{width:40px;height:40px;border-radius:99px;background:var(--glass);display:grid;place-items:center;flex:none}
+.eps{display:flex;flex-direction:column;gap:2px}
+.ep{display:flex;align-items:center;gap:14px;padding:12px 10px;border-radius:14px;width:100%}
+.ep:hover,.ep.last{background:var(--glass)}
+.ep .num{width:30px;color:var(--ink3);text-align:center;flex:none}
+.ep .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+
+/* Lecteur */
+#player{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;background:#000}
+#player video{width:100%;height:100%;object-fit:contain;background:#000}
+.ptop{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:max(12px,env(safe-area-inset-top,0px)) var(--gutr) 26px var(--gut);background:linear-gradient(rgba(0,0,0,.75),transparent);transition:opacity .25s}
+#player.idle .ptop{opacity:0;pointer-events:none}
+.ptop .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.ptop .t b{font-weight:500;font-size:18px}
+.ptop .t span{font-size:14px;color:var(--ink2)}
+.ptop .close{background:rgba(255,255,255,.16)}
+#perr{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:rgba(0,0,0,.8)}
+#perr .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#nextup{position:absolute;right:var(--gutr);bottom:max(84px,calc(env(safe-area-inset-bottom,0px) + 84px));display:flex;flex-direction:column;align-items:flex-end;gap:10px;max-width:calc(100% - 32px)}
+#nextup .lbl{font-size:15px;font-weight:500;color:#fff;text-shadow:0 1px 3px #000,0 0 12px #000;max-width:100%}
+#nextup .acts{display:flex;gap:8px;align-items:center}
+#nextgo{position:relative;overflow:hidden;height:54px;padding:0 26px;border-radius:99px;background:#9A9BA4;color:var(--dark);font-weight:500;font-size:17px;display:flex;align-items:center;gap:10px}
+#nextgo i{position:absolute;top:0;right:0;bottom:0;left:0;background:#fff;transform-origin:left;transform:scaleX(0)}
+#nextgo.run i{transform:scaleX(1);transition:transform 10s linear}
+#nextgo span,#nextgo svg{position:relative}
+#toast{position:fixed;left:50%;bottom:calc(var(--bar) + 30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:80;background:#fff;color:var(--dark);padding:10px 18px;border-radius:99px;font-size:15px;max-width:90%}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+/* Barre de progression du lecteur, utilisée sur TV (pas de commandes du navigateur à la télécommande) */
+.pbot{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:14px;padding:40px var(--gutr) 24px var(--gut);background:linear-gradient(transparent,rgba(0,0,0,.8));font-size:16px;font-variant-numeric:tabular-nums;transition:opacity .25s}
+.pbot .bar{flex:1;height:4px}
+#player.idle .pbot{opacity:0}
+/* Navigateurs sans aspect-ratio (TV Samsung avant 2023) : même proportion d'affiche */
+@supports not (aspect-ratio:2/3){.poster::before{content:"";flex:none;width:0;padding-top:150%}}
+
+/* Télévision : Samsung (Tizen), ou ?tv=1 pour l'essayer sur ordinateur. Tout se fait aux flèches de la télécommande. */
+html.tv{zoom:1.5;--gut:24px;--gutr:24px}
+/* Moteurs anciens (TV 2020-2021) : dans un <button>, le contenu ne s'étire pas, d'où des largeurs fixes pour les affiches */
+html.oldbtn .card>*{width:132px}
+html.oldbtn .grid{grid-template-columns:repeat(auto-fill,132px);justify-content:space-between}
+html.tv *:focus{outline:0}
+html.tv #nav button:focus{background:#fff;color:var(--dark)}
+html.tv .chip:focus{background:var(--glass2);color:#fff;box-shadow:0 0 0 3px #fff}
+html.tv .chip[aria-pressed=true]:focus{background:#fff;color:var(--dark);box-shadow:0 0 0 2px var(--bg),0 0 0 5px #fff}
+html.tv .btn:focus,html.tv .close:focus,html.tv .star:focus{box-shadow:0 0 0 2px var(--bg),0 0 0 5px #fff}
+html.tv .star:focus{background:var(--glass2)}
+html.tv .poster{transition:transform .15s}
+html.tv .card:focus .poster{box-shadow:0 0 0 3px #fff;transform:scale(1.05)}
+html.tv .card:focus .name{color:#fff}
+html.tv .ch:hover{background:none}
+html.tv .ch .go{border-radius:16px}
+html.tv .ch .go:focus,html.tv .ep:focus,html.tv .chcard:focus{background:var(--glass2);box-shadow:inset 0 0 0 2px #fff}
+html.tv .field:focus-within{border-color:#fff;background:var(--glass2)}
+html.tv .row{padding-top:12px;padding-bottom:12px}
+html.tv .chips{padding-top:6px;padding-bottom:6px}
+html.tv #sheet .panel{width:760px;max-width:100%;padding:28px}
+html.tv #login{padding:48px 24px 40px}
+html.tv .ptop{padding:16px 24px 26px}
+html.tv #nextup{bottom:84px}
+html.tv #perr .acts,html.tv [data-act=open-vlc],html.tv #zprev,html.tv #znext{display:none}
+/* Lecteur de la TV (AVPlay) : la vidéo est dessinée sous la page, qui doit donc être transparente pendant la lecture */
+html.av.playing,html.av.playing body{background:transparent}
+html.av.playing body::before{display:none}
+html.av.playing #app,html.av.playing #sheet{visibility:hidden}
+html.av #player{background:transparent}
+#avp{position:absolute;top:0;left:0;width:100%;height:100%}
+/* Émulateur tvemu (Mac) seulement : il ne reconnaît pas l'<object> AVPlay (case grise « plugin ») et met sa vidéo dans la page, sous le zoom */
+html.tvemu #avp{visibility:hidden}
+html.tvemu.av.playing{background:#000}
+html.tvemu #tvemu-avplay-video{position:fixed!important;top:0!important;left:0!important;width:100%!important;height:100%!important;object-fit:contain}
+/* Moteurs anciens (TV Samsung 2020-2021) : pas de « gap » dans les rangées flex, remplacé par des marges */
+html.nogap #view>*+*,html.nogap #results>*+*{margin-top:22px}
+html.nogap #nav>*+*{margin-left:6px}
+html.nogap #nav button>*+*{margin-left:8px}
+html.nogap .chips>*+*{margin-left:8px}
+html.nogap .row>*+*{margin-left:14px}
+html.nogap .card>*+*{margin-top:8px}
+html.nogap .list>*+*,html.nogap .eps>*+*{margin-top:2px}
+html.nogap .ch>*+*{margin-left:6px}
+html.nogap .ch .go>*+*,html.nogap .ep>*+*{margin-left:14px}
+html.nogap .ch .txt>*+*{margin-top:3px}
+html.nogap .ep .txt>*+*{margin-top:5px}
+html.nogap .chcard>*+*{margin-top:10px}
+html.nogap .chcard .top>*+*{margin-left:10px}
+html.nogap .btn>*+*{margin-left:10px}
+html.nogap .field>*+*{margin-left:12px}
+html.nogap #login>*+*{margin-top:14px}
+html.nogap #sheet .panel>*+*{margin-top:16px}
+html.nogap .head>*+*{margin-left:16px}
+html.nogap .head .info>*+*{margin-top:8px}
+html.nogap .ptop>*+*,html.nogap .pbot>*+*{margin-left:12px}
+html.nogap #perr>*+*,html.nogap #nextup>*+*{margin-top:12px}
+html.nogap #nextup .acts>*+*{margin-left:8px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet" hidden></div>
+<div id="player" hidden>
+  <video id="v" playsinline controls preload="auto"></video>
+  <div class="ptop">
+    <button class="close" data-act="close-player" aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24"><path d="M15.4 5 8.4 12l7 7-1.4 1.4L5.6 12 14 3.6z"/></svg></button>
+    <div class="t"><b class="one" id="pt"></b><span class="one" id="ps"></span></div>
+    <button class="close" data-act="open-vlc" aria-label="Ouvrir dans VLC" style="width:auto;padding:0 14px;font-size:13px;font-weight:500">VLC</button>
+    <button class="close" id="zprev" data-act="zap" data-d="-1" aria-label="Chaîne précédente" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M7.4 15.4 12 10.8l4.6 4.6L18 14l-6-6-6 6z"/></svg></button>
+    <button class="close" id="znext" data-act="zap" data-d="1" aria-label="Chaîne suivante" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
+  </div>
+  <div id="perr" hidden>
+    <div>Lecture impossible dans ce navigateur.</div>
+    <div class="acts"><a class="btn" id="vlc">Ouvrir dans VLC</a><button class="btn ghost" data-act="copy-url">Copier le lien</button></div>
+  </div>
+  <div id="nextup" hidden>
+    <div class="lbl one" id="nextlbl"></div>
+    <div class="acts">
+      <button class="close" data-act="next-skip" aria-label="Rester sur cet épisode"><svg class="ic" viewBox="0 0 24 24"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg></button>
+      <button id="nextgo" data-act="next-now"><i></i><svg class="ic" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg><span>Continuer à regarder</span></button>
+    </div>
+  </div>
+  <div class="pbot" id="pbot" hidden><svg class="ic" id="pst" viewBox="0 0 24 24"></svg><span id="pcur"></span><div class="bar"><i id="pfill"></i></div><span id="pdur"></span></div>
+</div>
+<div id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
+<script>
+'use strict';
+/* ============ Réglages ============ */
+const NEXT_LEAD = 15;                 // « Continuer à regarder » apparaît quand il reste ce nombre de secondes…
+const NEXT_COUNT = 10;                // …et lance l'épisode suivant après ce délai (la durée de l'animation CSS doit suivre)
+const INDEX_MAX_AGE = 12 * 3600e3;    // au-delà, le catalogue de recherche est rafraîchi en arrière-plan
+const PAGE = 60;                      // affiches ajoutées à chaque défilement
+
+/* ============ Télévision ============ */
+// Sur une TV Samsung (appli Tizen), ou avec ?tv=1 pour essayer sur ordinateur : navigation aux flèches, écran à 3 m.
+const TV = !!window.tizen || /[?&]tv=1(&|$)/.test(location.search);
+// Lecteur de la TV Samsung : il lit le direct, le MP4, le MKV, l'AVI et le son AC3 sans conversion
+const AVP = window.webapis && webapis.avplay ? webapis.avplay : null;
+if (TV) document.documentElement.classList.add('tv');
+if (AVP) document.documentElement.classList.add('av');
+if (window.__tvemuReceive) document.documentElement.classList.add('tvemu');   // émulateur tvemu, jamais sur une vraie TV
+const WHERE = TV ? 'sur cette TV' : 'dans ce navigateur';
+
+/* ============ Outils ============ */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const enc = encodeURIComponent;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('mric.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('mric.' + k, JSON.stringify(v)); } catch (e) { } },
+  del(k) { try { localStorage.removeItem('mric.' + k); } catch (e) { } },
+};
+/** Minuscules sans accents, pour comparer les textes. */
+const norm = s => { s = String(s); return /^[\x00-\x7f]*$/.test(s) ? s.toLowerCase() : s.normalize('NFD').replace(/\p{Mn}+/gu, '').toLowerCase(); };
+const fmt = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+const hm = t => new Date(t * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+function hue(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h) % 360; }
+const grad = s => { const h = hue(s); return `background:linear-gradient(135deg,hsl(${h} 70% 42%),hsl(${(h + 320) % 360} 70% 26%))`; };
+const initials = n => n.replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+let toastT = 0;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2200); }
+const I = {
+  home: '<path d="M12 3 2.5 11h2.8v9h5.2v-6h3v6h5.2v-9h2.8z"/>', tv: '<path d="M3 5h18v12H3zm5 14h8v2H8z"/>',
+  film: '<path d="M4 4h16v16H4zm2 2v2h2V6zm10 0v2h2V6zM6 11v2h2v-2zm10 0v2h2v-2zM6 16v2h2v-2zm10 0v2h2v-2zM10 6v12h4V6z"/>',
+  layers: '<path d="m12 3 10 5.5-10 5.5L2 8.5zm-7.6 8.6L12 15.8l7.6-4.2 2.4 1.3-10 5.5-10-5.5z"/>',
+  search: '<path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1 1 10.5 3m0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11"/>',
+  gear: '<path d="m19.4 13 .1-1-.1-1 2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6c-.6.3-1.2.6-1.7 1l-2.5-1-2 3.5L6.6 11l-.1 1 .1 1-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7" transform="translate(-1)"/>',
+  play: '<path d="M7 4.5v15l13-7.5z"/>', pause: '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>', star: '<path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/>',
+  x: '<path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/>',
+};
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+
+/* ============ Titres épurés (mêmes règles que l'app TV) ============ */
+// « |FR| Uniformes (2026) » → « Uniformes » ; « FR: TF1 HD » → « TF1 HD » ; « |FR| NOUVEAUTÉS » → « Nouveautés »
+const T = (() => {
+  const SP = '[\\s\\u00A0\\u202F]', BARS = '|\\u2502\\u2503\\u23AE\\u01C0\\u2223\\uFF5C\\u00A6\\u2016\\u258F\\u258E\\u2758\\u2759\\u275A';
+  const TAGS = '[A-Z]{2}|VFF?|VFQ|VOSTFR|MULTI|HEVC|H265|H264|4K|UHD|FHD|HDR|HD|SD|VOD|TV';
+  const prefix = new RegExp('^' + SP + '*[' + BARS + '\\[(]?' + SP + '*(?:' + TAGS + ')' + SP + '*[' + BARS + '\\]):\\-–—•·]+' + SP + '*');
+  const yearEnd = /\s*(?:[(\[]\s*((?:19|20)\d{2})\s*[)\]]|[-–]\s*((?:19|20)\d{2}))\s*$/;
+  const tagEnd = /\s*[(\[](?:MULTI|VOSTFR|VFF?|VFQ|4K|UHD|FHD|HDR|HD|SD|FR|EN)[)\]]\s*$/i;
+  const junk = new RegExp('^[\\s\\u00A0' + BARS + '\\-:–—•·]+|[\\s\\u00A0' + BARS + '\\-:–—•·]+$', 'g');
+  const epCode = /\bS\d{1,2}\s*[EÉ]\s*\d{1,3}\b/i;
+  const keep = new Set('TV HD 4K UHD FHD VF VOSTFR UK BE FR USA BBC HBO TF1 M6 RTL DC MTV NBA NFL UFC F1 MMA CNN LCI BFM RMC W9 C8 TMC TFX NRJ TV5 RTBF VRT VTM AB3 VOD DAZN ESPN AMC TNT NHK II III IV'.split(' '));
+  const brands = { NETFLIX: 'Netflix', DISNEY: 'Disney', 'DISNEY+': 'Disney+', APPLE: 'Apple', AMAZON: 'Amazon', PRIME: 'Prime', 'CANAL+': 'Canal+', CANAL: 'Canal', MARVEL: 'Marvel', PIXAR: 'Pixar', ARTE: 'Arte', PARAMOUNT: 'Paramount', 'PARAMOUNT+': 'Paramount+', AUVIO: 'Auvio', EUROSPORT: 'Eurosport' };
+  const strip = s => { let t = s; for (let i = 0; i < 3; i++) t = t.replace(prefix, ''); return t; };
+  const trim = (t, s) => t.replace(junk, '') || s.trim();
+  /** « NOUVEAUTÉS SÉRIES NETFLIX » → « Nouveautés séries Netflix » (seulement si tout est en capitales). */
+  const calm = s => {
+    if ((s.match(/\p{L}/gu) || []).length <= 3 || /\p{Ll}/u.test(s)) return s;
+    return s.split(' ').map((w, i) => { const up = w.toUpperCase(); return keep.has(up) ? w : brands[up] || (/\d/.test(w) ? w : i === 0 ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase()); }).join(' ');
+  };
+  return {
+    media(s) { let t = strip(s); for (let i = 0; i < 3; i++) t = t.replace(tagEnd, '').replace(yearEnd, ''); return calm(trim(t, s)); },
+    channel: s => trim(strip(s), s),
+    category: s => calm(trim(strip(s), s)),
+    year(s) { const m = yearEnd.exec(strip(s).replace(tagEnd, '')); return m ? m[1] || m[2] : ''; },
+    episode(s) { const t = strip(s), m = epCode.exec(t); return (m ? t.slice(m.index + m[0].length) : t).replace(junk, ''); },
+  };
+})();
+
+/* ============ Pays (déduit des noms de catégories) ============ */
+const REGIONS = [['FR', 'FR'], ['BE', 'BE'], ['UK', 'UK'], ['OTHER', 'Autres']];
+const RW = { BE: new Set('BE BEL BELGIQUE BELGIUM BELGIE BELGICA'.split(' ')), FR: new Set('FR FRA FRANCE FRENCH FRANCAIS VF VFF VFQ VOSTFR TRUEFRENCH'.split(' ')), UK: new Set('UK GB GBR ENGLAND BRITISH BRITAIN SCOTLAND WALES'.split(' ')) };
+function regionOf(name) { for (const w of norm(name).toUpperCase().split(/[^A-Z0-9]+/)) { if (RW.BE.has(w)) return 'BE'; if (RW.FR.has(w)) return 'FR'; if (RW.UK.has(w)) return 'UK'; } return 'OTHER'; }
+
+/* ============ Compte et API Xtream ============ */
+let acc = store.get('account', null);            // { server, user, pass } : reste dans ce navigateur
+const mem = new Map();
+/** Codes par lesquels un serveur Xtream dit « identifiants absents ou refusés » (511 et 513 chez certains fournisseurs). */
+const REFUSED = new Set([401, 403, 511, 513]);
+/**
+ * Adresses à essayer à partir de ce qui a été tapé. Le préfixe est toléré même mal tapé (« htpp:// »).
+ * Depuis une page en HTTPS (app hébergée), seul le HTTPS est possible : le navigateur bloque le HTTP simple.
+ */
+function serverTries(raw, proto = location.protocol) {
+  raw = raw.trim().replace(/\s+/g, '');
+  const m = /^([a-z]{3,6}):\/+(.*)$/i.exec(raw);
+  const host = (m ? m[2] : raw).replace(/\/(player_api|get|xmltv)\.php.*$/i, '').replace(/\/+$/, '');
+  if (!host) return [];
+  if (proto === 'https:') return ['https://' + host];
+  const plain = !!m && !/s$/i.test(m[1]);
+  return plain ? ['http://' + host, 'https://' + host] : ['https://' + host, 'http://' + host];
+}
+const api = (action, extra = '') => `${acc.server}/player_api.php?username=${enc(acc.user)}&password=${enc(acc.pass)}` + (action ? '&action=' + action : '') + extra;
+async function get(action, extra = '', cache = true) {
+  const u = api(action, extra);
+  if (cache && mem.has(u)) return mem.get(u);
+  let r = await fetch(u);
+  // certains serveurs renvoient une erreur passagère (512…) : un second essai suffit en général
+  if (r.status >= 500 && !REFUSED.has(r.status)) { await new Promise(x => setTimeout(x, 700)); r = await fetch(u); }
+  if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+  const j = await r.json();
+  if (cache && !(Array.isArray(j) && !j.length)) mem.set(u, j);   // une liste vide (souvent une erreur passagère) n'est pas gardée
+  return j;
+}
+const KIND = { live: { cats: 'get_live_categories', list: 'get_live_streams' }, vod: { cats: 'get_vod_categories', list: 'get_vod_streams' }, series: { cats: 'get_series_categories', list: 'get_series' } };
+const liveUrl = (id, ext) => `${acc.server}/live/${enc(acc.user)}/${enc(acc.pass)}/${id}.${ext}`;
+const vodUrl = (id, ext) => `${acc.server}/movie/${enc(acc.user)}/${enc(acc.pass)}/${id}.${ext || 'mp4'}`;
+const epUrl = (id, ext) => `${acc.server}/series/${enc(acc.user)}/${enc(acc.pass)}/${id}.${ext || 'mp4'}`;
+const img = u => u && /^https?:\/\//.test(u) ? u : '';
+function firstUrl(v) { if (Array.isArray(v)) return v.find(x => /^http/.test(x)) || ''; if (typeof v === 'string') { if (v.trim()[0] === '[') { try { return firstUrl(JSON.parse(v)); } catch (e) { return ''; } } return /^http/.test(v.trim()) ? v.trim() : ''; } return ''; }
+function b64(s) { try { const d = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))).trim(); return d || s; } catch (e) { return s; } }
+
+const S = {
+  tab: 'home', cats: { live: [], vod: [], series: [] }, cat: { live: null, vod: null, series: null },
+  regions: new Set(store.get('regions', ['FR', 'BE', 'UK'])), info: null, q: '', shown: PAGE, sheet: null,
+};
+const favs = () => store.get('favs', []);
+const resumes = () => store.get('resume', []);
+
+async function loadCats(kind) {
+  const a = await get(KIND[kind].cats).catch(() => []);
+  return (Array.isArray(a) ? a : []).map(c => ({ id: String(c.category_id), name: String(c.category_name || '').trim(), region: regionOf(c.category_name || '') }));
+}
+/** Catégories affichées selon les pays choisis (si la source n'indique jamais le pays, on ne filtre pas). */
+function allowed(kind) {
+  const all = S.cats[kind];
+  if (!S.regions.size || !all.some(c => c.region !== 'OTHER')) return all;
+  const l = all.filter(c => S.regions.has(c.region));
+  return l.length ? l : all;
+}
+async function list(kind, cat) {
+  const a = await get(KIND[kind].list, '&category_id=' + enc(cat));
+  if (!Array.isArray(a)) return [];
+  if (kind === 'live') return a.map(o => ({ id: +o.stream_id, num: +o.num || 0, name: String(o.name || '').trim(), icon: img(o.stream_icon) }));
+  if (kind === 'vod') return a.map(o => ({ id: +o.stream_id, name: String(o.name || '').trim(), img: img(o.stream_icon), ext: o.container_extension || 'mp4' }));
+  return a.map(o => ({ id: +o.series_id, name: String(o.name || '').trim(), img: img(o.cover), plot: o.plot || '', genre: o.genre || '', year: String(o.releaseDate || o.release_date || '').slice(0, 4), series: true }));
+}
+
+/* ============ Programme en cours (chargé seulement pour les chaînes visibles) ============ */
+const epgMem = new Map();
+let epgQueue = [], epgBusy = 0;
+async function epg(id) {
+  if (epgMem.has(id)) return epgMem.get(id);
+  const now = Date.now() / 1000;
+  const o = await get('get_short_epg', `&stream_id=${id}&limit=3`, false).catch(() => null);
+  const l = ((o && o.epg_listings) || []).map(e => ({ title: b64(e.title || ''), start: +e.start_timestamp || 0, end: +e.stop_timestamp || 0 })).filter(p => p.end > now).sort((a, b) => a.start - b.start);
+  epgMem.set(id, l);
+  return l;
+}
+function pumpEpg() {
+  while (epgBusy < 4 && epgQueue.length) {
+    const el = epgQueue.shift();
+    if (!el.isConnected) continue;
+    epgBusy++;
+    epg(+el.dataset.epg).then(l => {
+      const p = l[0];
+      if (!p || !el.isConnected) return;
+      const now = Date.now() / 1000;
+      $('.now', el).textContent = p.title;
+      const b = $('.bar', el);
+      if (b && p.end > p.start) { b.hidden = false; b.firstElementChild.style.width = Math.min(100, Math.max(0, (now - p.start) / (p.end - p.start) * 100)) + '%'; }
+    }).finally(() => { epgBusy--; pumpEpg(); });
+  }
+}
+const epgSeen = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { epgSeen.unobserve(e.target); epgQueue.push(e.target); } pumpEpg(); }, { rootMargin: '200px' });
+
+/* ============ Rendu ============ */
+const TABS = [['home', 'Accueil', 'home'], ['live', 'Direct', 'tv'], ['vod', 'Films', 'film'], ['series', 'Séries', 'layers'], ['search', 'Rechercher', 'search']];
+function shell() {
+  NAV.mark.app = '';
+  $('#app').innerHTML = `<nav id="nav">${TABS.map(([id, label, icon]) => `<button data-act="tab" data-tab="${id}">${ic(icon)}<span>${label}</span></button>`).join('')}
+    <span class="sp"></span><button data-act="tab" data-tab="settings" aria-label="Paramètres">${ic('gear')}<span>Réglages</span></button></nav><main id="view"></main>`;
+}
+function setTab(t) { S.tab = t; S.shown = PAGE; for (const b of document.querySelectorAll('#nav button')) b.toggleAttribute('aria-current', false), b.dataset.tab === t && b.setAttribute('aria-current', 'page'); window.scrollTo(0, 0); render(); }
+let renderId = 0;
+async function render() {
+  const id = ++renderId, v = $('#view');
+  if (!v) return;
+  const put = h => { if (id === renderId) { v.innerHTML = h; after(); NAV.fix(); } };
+  try {
+    if (S.tab === 'home') await viewHome(put);
+    else if (S.tab === 'live') await viewLive(put);
+    else if (S.tab === 'vod' || S.tab === 'series') await viewCatalog(S.tab, put);
+    else if (S.tab === 'search') viewSearch(put);
+    else viewSettings(put);
+  } catch (e) { put(`<div class="empty">Chargement impossible. Vérifie ta connexion.</div><div><button class="btn ghost" data-act="retry">Réessayer</button></div>`); }
+}
+function after() {
+  for (const el of document.querySelectorAll('#view [data-epg]')) epgSeen.observe(el);
+  const more = $('#more');
+  if (more) new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); S.shown += PAGE; render(); } }, { rootMargin: '600px' }).observe(more);
+}
+const picture = u => u ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : '';
+function posterCard(it, kind, extra = '') {
+  return `<button class="card" data-act="open" data-kind="${kind}" data-id="${it.id}"><div class="poster" style="${grad(it.name)}"><span>${esc(T.media(it.name))}</span>${picture(it.img)}${extra}</div><div class="name">${esc(T.media(it.name))}</div></button>`;
+}
+function resumeCard(r) {
+  const tag = (/Saison (\d+) · épisode (\d+)/.exec(r.sub || '') || []);
+  return `<button class="card" data-act="resume" data-k="${esc(r.k)}"><div class="poster" style="${grad(r.t)}"><span>${esc(T.media(r.t))}</span>${picture(r.img)}${tag[1] ? `<span class="tag">S${tag[1]} · E${tag[2]}</span>` : ''}${r.dur > 0 ? `<div class="bar"><i style="width:${Math.min(100, r.pos / r.dur * 100)}%"></i></div>` : ''}</div><div class="name">${esc(T.media(r.t))}</div></button>`;
+}
+function logo(c) { return `<div class="logo" style="${grad(c.name)}">${esc(initials(T.channel(c.name)))}${picture(c.icon)}</div>`; }
+function channelRow(c, i, ctx) {
+  const fav = favs().some(f => f.id === c.id);
+  return `<div class="ch" data-epg="${c.id}"><button class="go" data-act="live" data-ctx="${ctx}" data-i="${i}">${logo(c)}<div class="txt"><div class="n one">${esc(T.channel(c.name))}</div><div class="now one"></div><div class="bar" hidden><i></i></div></div></button>
+    <button class="star" data-act="fav" data-ctx="${ctx}" data-i="${i}" aria-pressed="${fav}" aria-label="Favori">${ic('star')}</button></div>`;
+}
+const chips = (items, cur, act) => `<div class="chips">${items.map(c => `<button class="chip" data-act="${act}" data-id="${esc(c.id)}" aria-pressed="${String(c.id) === String(cur)}">${esc(c.label)}</button>`).join('')}</div>`;
+
+/* --- Accueil --- */
+const CTX = {};   // listes de chaînes affichées, pour lancer et zapper
+const newRx = /nouveau|nouveaut|new|recent|récent|ajout|dernier|latest/i;
+const pickNew = l => l.find(c => newRx.test(c.name)) || l[0];
+async function viewHome(put) {
+  const r = resumes(), f = favs();
+  CTX.home = f;
+  const parts = [];
+  if (r.length) parts.push(`<section><h2>Reprendre</h2><div class="row">${r.map(resumeCard).join('')}</div></section>`);
+  if (f.length) parts.push(`<section><h2>Tes chaînes</h2><div class="row">${f.map((c, i) => `<button class="chcard" data-act="live" data-ctx="home" data-i="${i}" data-epg="${c.id}"><div class="top">${logo(c)}<div class="one" style="font-weight:500">${esc(T.channel(c.name))}</div></div><div class="now one muted"></div><div class="bar" hidden><i></i></div></button>`).join('')}</div></section>`);
+  put(parts.join('') || '<div class="empty">Chargement…</div>');
+  for (const [kind, title] of [['vod', 'Nouveaux films'], ['series', 'Nouvelles séries']]) {
+    const c = pickNew(allowed(kind));
+    if (!c) continue;
+    const l = await list(kind, c.id).catch(() => []);
+    if (l.length) parts.push(`<section><h2>${title}</h2><div class="row">${l.slice(0, 24).map(it => posterCard(it, kind)).join('')}</div></section>`);
+    CTX[kind + ':home'] = l;
+    put(parts.join(''));
+  }
+  if (!parts.length) put('<div class="empty">Rien à afficher pour l\'instant.</div>');
+}
+/* --- Direct --- */
+async function viewLive(put) {
+  const cats = allowed('live'), f = favs();
+  if (S.cat.live == null) S.cat.live = f.length ? 'fav' : (cats[0] && cats[0].id);
+  const head = chips([{ id: 'fav', label: 'Favoris' }, ...cats.map(c => ({ id: c.id, label: T.category(c.name) }))], S.cat.live, 'cat');
+  put(head + '<div class="empty">Chargement…</div>');
+  const l = S.cat.live === 'fav' ? f : await list('live', S.cat.live);
+  CTX.live = l;
+  put(head + (l.length ? `<div class="list">${l.map((c, i) => channelRow(c, i, 'live')).join('')}</div>` : `<div class="empty">${S.cat.live === 'fav' ? 'Touche l\'étoile d\'une chaîne pour l\'ajouter ici.' : 'Aucune chaîne dans cette catégorie.'}</div>`));
+}
+/* --- Films et séries --- */
+async function viewCatalog(kind, put) {
+  const cats = allowed(kind);
+  if (S.cat[kind] == null || !cats.some(c => c.id === S.cat[kind])) S.cat[kind] = cats[0] && cats[0].id;
+  const mine = resumes().filter(r => (kind === 'series') === r.k.startsWith('e'));
+  const head = (mine.length ? `<section><h2>Reprendre</h2><div class="row">${mine.map(resumeCard).join('')}</div></section>` : '') + chips(cats.map(c => ({ id: c.id, label: T.category(c.name) })), S.cat[kind], 'cat');
+  if (!S.cat[kind]) return put(head + '<div class="empty">Aucun contenu.</div>');
+  if (!mem.has(api(KIND[kind].list, '&category_id=' + enc(S.cat[kind])))) put(head + '<div class="empty">Chargement…</div>');
+  const l = await list(kind, S.cat[kind]);
+  CTX[kind] = l;
+  put(head + (l.length ? `<div class="grid">${l.slice(0, S.shown).map(it => posterCard(it, kind)).join('')}</div>${l.length > S.shown ? '<div id="more"></div>' : ''}` : '<div class="empty">Rien dans cette catégorie pour l\'instant.</div>'));
+}
+/* --- Réglages --- */
+function viewSettings(put) {
+  const i = S.info || {}, exp = +i.exp_date || 0, days = exp ? Math.floor((exp - Date.now() / 1000) / 86400) : null;
+  const status = { active: 'Abonnement actif', expired: 'Abonnement expiré', banned: 'Compte suspendu', disabled: 'Compte désactivé' }[String(i.status || '').toLowerCase()] || 'Abonnement';
+  put(`<h1>Réglages</h1>
+    <section><div style="font-size:19px;font-weight:500">${status}</div><div class="muted">${exp ? (days < 0 ? 'A expiré' : 'Expire le ' + new Date(exp * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' · dans ' + days + ' jour' + (days > 1 ? 's' : '')) : ''}</div>
+      <div class="muted">${esc(acc.user)} · ${esc(acc.server.replace(/^https?:\/\//, ''))}</div></section>
+    <section><h2>Pays affichés</h2><div class="chips" style="margin-top:10px">${REGIONS.map(([id, label]) => `<button class="chip" data-act="region" data-id="${id}" aria-pressed="${S.regions.has(id)}">${label}</button>`).join('')}</div></section>
+    <section style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" data-act="refresh">Actualiser les listes</button><button class="btn ghost" data-act="logout">Se déconnecter</button></section>`);
+}
+
+/* ============ Recherche : tout le catalogue, lu en flux et gardé dans le navigateur ============ */
+// Comme sur la TV : le catalogue (des centaines de milliers de titres) est téléchargé une fois, la recherche répond
+// déjà sur ce qui est arrivé, puis il est relu depuis le navigateur aux visites suivantes.
+const IX = { parts: [null, null, null], loading: new Set(), started: false, stale: [], res: [[], [], []], t: 0 };
+const KNAMES = ['chaînes', 'films', 'séries'], KACT = ['get_live_streams', 'get_vod_streams', 'get_series'];
+const tagOf = () => { let h = 0; const s = acc.server + '|' + acc.user; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(16); };
+function idb() { return new Promise((res, rej) => { const r = indexedDB.open('mric-tv', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbGet(k) { try { const d = await idb(); return await new Promise(res => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); } catch (e) { } }
+async function idbSet(k, v) { try { const d = await idb(); await new Promise(res => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = t.onerror = t.onabort = () => res(); }); } catch (e) { } }
+async function idbClear() { try { const d = await idb(); await new Promise(res => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').clear(); t.oncomplete = t.onerror = () => res(); }); } catch (e) { } }
+const clean = s => String(s || '').replace(/[\t\n\r]+/g, ' ').trim();
+const pack = l => l.map(h => [h.id, h.num, h.cat, h.ext, h.img, h.n].join('\t')).join('\n');
+async function unpack(s, kind) {
+  const out = [], lines = s.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const p = lines[i].split('\t');
+    if (p.length >= 6) out.push({ kind, id: +p[0], num: +p[1], cat: p[2], ext: p[3], img: p[4], n: p[5], k: norm(p[5]) });
+    if (i % 20000 === 19999) await new Promise(r => setTimeout(r));   // laisse respirer l'interface
+  }
+  return out;
+}
+/** Lit un grand tableau JSON objet par objet, sans le charger en entier en mémoire. */
+async function streamArray(url, each) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  if (!res.body || !res.body.getReader) { const a = await res.json(); if (Array.isArray(a)) a.forEach(each); return; }
+  const reader = res.body.getReader(), dec = new TextDecoder();
+  let buf = '', depth = 0, inStr = false, escp = false, start = -1, i = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    for (; i < buf.length; i++) {
+      const c = buf.charCodeAt(i);
+      if (inStr) { if (escp) escp = false; else if (c === 92) escp = true; else if (c === 34) inStr = false; continue; }
+      if (c === 34) inStr = true;
+      else if (c === 123) { if (depth === 0) start = i; depth++; }
+      else if (c === 125) { depth--; if (depth === 0 && start >= 0) { try { each(JSON.parse(buf.slice(start, i + 1))); } catch (e) { } start = -1; } }
+    }
+    if (start >= 0) { buf = buf.slice(start); i -= start; start = 0; } else { buf = ''; i = 0; }
+  }
+}
+const ixKey = kind => tagOf() + ':' + kind;
+async function fetchKind(kind) {
+  const had = !!(IX.parts[kind] && IX.parts[kind].length), out = [];
+  if (!had) IX.loading.add(kind);
+  let pub = 0;
+  try {
+    await streamArray(api(KACT[kind]), o => {
+      const n = clean(o.name), id = +(kind === 2 ? o.series_id : o.stream_id);
+      if (!n || !id) return;
+      out.push({ kind, id, num: +o.num || 0, cat: String(o.category_id || ''), ext: kind === 1 ? (o.container_extension || 'mp4') : '', img: img(kind === 2 ? o.cover : o.stream_icon), n, k: norm(n) });
+      if (!had && out.length - pub >= 5000) { pub = out.length; IX.parts[kind] = out.slice(); onIndex(); }
+    });
+  } catch (e) { console.warn('catalogue', KNAMES[kind], e); }
+  if (out.length) { IX.parts[kind] = out; idbSet(ixKey(kind), { t: Date.now(), s: pack(out) }); }
+  else if (!had) IX.parts[kind] = IX.parts[kind] || [];
+  IX.loading.delete(kind);
+  onIndex();
+}
+function ensureIndex(force) {
+  if (IX.started && !force) { const todo = IX.stale; IX.stale = []; todo.forEach(fetchKind); return; }
+  IX.started = true;
+  for (const kind of [0, 1, 2]) {
+    IX.loading.add(kind);
+    (async () => {
+      const saved = force ? null : await idbGet(ixKey(kind));
+      if (saved && saved.s) {
+        IX.parts[kind] = await unpack(saved.s, kind);
+        IX.loading.delete(kind);
+        onIndex();
+        if (Date.now() - saved.t > INDEX_MAX_AGE) fetchKind(kind);
+      } else await fetchKind(kind);
+    })();
+  }
+}
+function onIndex() { if (S.tab === 'search') { runSearch(); const st = $('#ixs'); if (st) st.textContent = ixStatus(); } }
+const ixStatus = () => IX.loading.size ? 'Chargement du catalogue : ' + [...IX.loading].sort().map(k => KNAMES[k]).join(', ') + '…'
+  : IX.parts.some(p => p && p.length) ? IX.parts.map((p, k) => ((p && p.length) || 0).toLocaleString('fr-FR') + ' ' + KNAMES[k]).join(' · ') : '';
+const catKind = ['live', 'vod', 'series'];
+function hitAllowed(h) {
+  const all = S.cats[catKind[h.kind]];
+  if (!S.regions.size || !all.some(c => c.region !== 'OTHER')) return true;
+  const c = all.find(c => c.id === h.cat);
+  return S.regions.has(c ? c.region : 'OTHER');
+}
+function search(q) {
+  const words = q.split(' ').filter(Boolean);
+  return [0, 1, 2].map(kind => {
+    const first = [], word = [], rest = [];
+    for (const h of IX.parts[kind] || []) {
+      if (!words.every(w => h.k.includes(w)) || !hitAllowed(h)) continue;
+      if (h.k.startsWith(q)) { first.push(h); if (first.length >= 40) break; }
+      else if (h.k.includes(' ' + q)) { if (word.length < 40) word.push(h); }
+      else if (rest.length < 40) rest.push(h);
+    }
+    return first.concat(word, rest).slice(0, 40);
+  });
+}
+function runSearch() {
+  const q = norm(S.q).trim(), box = $('#results');
+  if (!box) return;
+  if (!q) { IX.res = [[], [], []]; box.innerHTML = ''; return; }
+  const r = IX.res = search(q);
+  CTX.search = r[0].map(h => ({ id: h.id, num: h.num, name: h.n, icon: h.img }));
+  const sec = (title, html) => html ? `<section><h2>${title}</h2>${html}</section>` : '';
+  box.innerHTML = sec('Chaînes', r[0].length ? `<div class="list">${CTX.search.map((c, i) => channelRow(c, i, 'search')).join('')}</div>` : '')
+    + sec('Films', r[1].length ? `<div class="grid">${r[1].map(h => posterCard({ id: h.id, name: h.n, img: h.img }, 'vod:search')).join('')}</div>` : '')
+    + sec('Séries', r[2].length ? `<div class="grid">${r[2].map(h => posterCard({ id: h.id, name: h.n, img: h.img }, 'series:search')).join('')}</div>` : '')
+    || `<div class="empty">${IX.loading.size ? 'Recherche…' : 'Aucun résultat pour « ' + esc(S.q) + ' »'}</div>`;
+  for (const el of box.querySelectorAll('[data-epg]')) epgSeen.observe(el);
+}
+function viewSearch(put) {
+  ensureIndex();
+  put(`<label class="field">${ic('search')}<input id="q" type="search" placeholder="Chaîne, film, série…" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.q)}"></label><div class="muted" id="ixs">${esc(ixStatus())}</div><div id="results" style="display:flex;flex-direction:column;gap:22px"></div>`);
+  const q = $('#q');
+  q.addEventListener('input', () => { S.q = q.value; clearTimeout(IX.t); IX.t = setTimeout(runSearch, 120); });
+  if (!TV && matchMedia('(pointer:fine)').matches) q.focus();
+  runSearch();
+}
+
+/* ============ Fiches film et série ============ */
+function findItem(kind, id) {
+  const [k, where] = kind.split(':');
+  if (where === 'search') { const h = IX.res[k === 'vod' ? 1 : 2].find(h => h.id === id); return h && (k === 'vod' ? { id: h.id, name: h.n, img: h.img, ext: h.ext || 'mp4' } : { id: h.id, name: h.n, img: h.img, plot: '', genre: '', year: '', series: true }); }
+  return (CTX[k] || []).concat(CTX[k + ':home'] || []).find(x => x.id === id);
+}
+function sheet(html) { const s = $('#sheet'); s.innerHTML = `<div class="panel" role="dialog" aria-modal="true">${html}</div>`; s.hidden = false; NAV.fix(); }
+function closeSheet() { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; S.sheet = null; NAV.mark.sheet = ''; }
+const sheetHead = (it, meta, plot) => `<div class="head"><div class="poster" style="${grad(it.name)}">${picture(it.img)}</div><div class="info"><h1>${esc(T.media(it.name))}</h1><div class="muted">${esc(meta)}</div><div class="plot">${esc(plot)}</div></div><button class="close" data-act="close-sheet" aria-label="Fermer">${ic('x')}</button></div>`;
+async function openFilm(it) {
+  S.sheet = { film: it }; NAV.mark.sheet = '';
+  const r = resumes().find(r => r.k === 'v' + it.id);
+  const body = (meta, plot) => sheetHead(it, meta, plot) + `<div><button class="btn" data-act="play-film">${ic('play')}${r && r.pos > 0 ? 'Reprendre à ' + fmt(r.pos) : 'Regarder'}</button></div>`;
+  sheet(body(T.year(it.name), ''));
+  const o = await get('get_vod_info', '&vod_id=' + it.id).catch(() => null), i = (o && o.info) || {};
+  if (S.sheet && S.sheet.film === it) sheet(body([String(i.releasedate || i.release_date || '').slice(0, 4) || T.year(it.name), i.duration, i.genre].filter(Boolean).join(' · '), i.plot || i.description || ''));
+}
+async function seriesInfo(id) {
+  const o = await get('get_series_info', '&series_id=' + id), out = [];
+  const add = (e, season) => out.push({ id: +e.id, season: +e.season || season, num: +e.episode_num || out.length + 1, title: String(e.title || '').trim(), ext: e.container_extension || 'mp4', dur: (e.info && e.info.duration) || '' });
+  const eps = o.episodes;
+  if (Array.isArray(eps)) eps.forEach((a, s) => Array.isArray(a) && a.forEach(e => add(e, s + 1)));
+  else if (eps) for (const k of Object.keys(eps)) (eps[k] || []).forEach(e => add(e, +k || 1));
+  out.sort((a, b) => a.season - b.season || a.num - b.num);
+  return { eps: out, info: o.info || {} };
+}
+async function openSeries(it) {
+  const st = S.sheet = { series: it, eps: [], season: null, info: {} }; NAV.mark.sheet = '';
+  const draw = () => {
+    const seasons = [...new Set(st.eps.map(e => e.season))], rs = resumes(), last = (store.get('lastEp', {}))[it.id];
+    if (st.season == null) st.season = (st.eps.find(e => e.id === last) || st.eps[0] || {}).season;
+    const i = st.info, meta = [it.year || String(i.releaseDate || '').slice(0, 4), seasons.length ? seasons.length + ' saison' + (seasons.length > 1 ? 's' : '') : '', it.genre || i.genre].filter(Boolean).join(' · ');
+    sheet(sheetHead({ ...it, img: it.img || img(i.cover) }, meta, it.plot || i.plot || '')
+      + (st.loading ? '<div class="empty">Chargement des épisodes…</div>' : !st.eps.length ? '<div class="empty">Aucun épisode disponible pour le moment.</div>' :
+        (seasons.length > 1 ? chips(seasons.map(s => ({ id: s, label: 'Saison ' + s })), st.season, 'season') : '')
+        + `<div class="eps">${st.eps.filter(e => e.season === st.season).map(e => { const r = rs.find(r => r.k === 'e' + e.id); return `<button class="ep${e.id === last ? ' last' : ''}" data-act="play-ep" data-id="${e.id}"><span class="num">${e.num}</span><span class="txt"><span class="one">${esc(T.episode(e.title) || 'Épisode ' + e.num)}</span>${r && r.dur > 0 ? `<span class="bar"><i style="width:${Math.min(100, r.pos / r.dur * 100)}%"></i></span>` : ''}</span><span class="muted">${esc(e.dur)}</span></button>`; }).join('')}</div>`));
+    const l = $('#sheet .ep.last'); if (l) l.scrollIntoView({ block: 'center' });
+  };
+  st.loading = true; draw();
+  try { const r = await seriesInfo(it.id); st.eps = r.eps; st.info = r.info; } catch (e) { }
+  st.loading = false;
+  if (S.sheet === st) draw();
+  st.draw = draw;
+}
+
+/* ============ MKV : conversion à la volée ============ */
+/**
+ * Un navigateur ne lit pas (Safari) ou lit mal (Chrome : pas de son AC3) les films en MKV. Ici le fichier est
+ * converti au fil de la lecture, dans la page : l'image est recopiée telle quelle dans un MP4 fragmenté, le son
+ * aussi quand le navigateur sait le lire, sinon il est décodé puis réencodé (AAC). Aucun serveur de conversion.
+ * Bibliothèque : Mediabunny, chargée seulement quand un MKV est lancé.
+ */
+const MKV = (() => {
+  const CDN = 'https://cdn.jsdelivr.net/npm/', VER = '1.66.5', AHEAD = 30;   // secondes converties d'avance
+  const MS = window.ManagedMediaSource || window.MediaSource;
+  const libs = {};
+  const script = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('chargement')); document.head.appendChild(s); });
+  const load = () => libs.core || (libs.core = import(`${CDN}mediabunny@${VER}/dist/bundles/mediabunny.min.mjs`).then(m => (window.Mediabunny = m)));
+  /** Décodeurs que les navigateurs n'ont pas (Dolby AC-3 / E-AC-3, DTS) : chargés à la demande. */
+  const decoder = codec => {
+    const d = { ac3: ['ac3', 'MediabunnyAc3', 'registerAc3Decoder'], eac3: ['ac3', 'MediabunnyAc3', 'registerAc3Decoder'], dts: ['dts', 'MediabunnyDts', 'registerDtsDecoder'] }[codec];
+    return d ? libs[d[0]] || (libs[d[0]] = script(`${CDN}@mediabunny/${d[0]}@${VER}/dist/bundles/mediabunny-${d[0]}.min.js`).then(() => window[d[1]][d[2]]())) : Promise.resolve();
+  };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const once = (o, ev) => new Promise(r => o.addEventListener(ev, r, { once: true }));
+  const STOP = new Error('arrêt');
+
+  /** Lit `url` dans `video` à partir de `at` secondes. Renvoie tout de suite { stop, ready } ; `onError` si la lecture casse. */
+  function open(video, url, { at = 0, onError = () => { } } = {}) {
+    const S = { dead: false, gen: 0, conv: null, timer: 0, input: null, blob: null, from: at, want: at, seek: null };
+    const live = () => { if (S.dead) throw STOP; };
+    const stop = () => {
+      if (S.dead) return; S.dead = true; S.gen++; clearTimeout(S.timer); clearTimeout(S.hole);
+      if (S.seek) video.removeEventListener('seeking', S.seek);
+      if (S.wait) video.removeEventListener('waiting', S.wait);
+      if (S.conv) S.conv.cancel().catch(() => { });
+      try { if (S.input) S.input.dispose(); } catch (e) { }
+      if (S.blob) { URL.revokeObjectURL(S.blob); video.disableRemotePlayback = false; }
+    };
+    const ready = (async () => {
+      const M = await load(); live();
+      // une seule connexion à la fois : beaucoup de comptes n'en acceptent pas davantage
+      // et peu d'insistance tant que rien n'a répondu (adresse bloquée : on passera par le relais), davantage en cours de film
+      const retry = n => n < (S.ok ? 6 : 1) ? Math.min(2 ** n, 8) : null;
+      const input = S.input = new M.Input({ source: new M.UrlSource(url, { parallelism: 1, getRetryDelay: retry }), formats: M.ALL_FORMATS });
+      const vt = await input.getPrimaryVideoTrack(); live(); S.ok = true;
+      if (!vt) throw new Error('pas de piste vidéo');
+      const vstr = await vt.getCodecParameterString();
+      if (!vstr || !MS.isTypeSupported(`video/mp4; codecs="${vstr}"`)) throw new Error('image illisible ici');
+
+      // son : la piste française si elle existe, sinon la piste principale
+      let track = null;
+      for (const t of await input.getAudioTracks()) { if (/^fr[ea]?$/i.test((await t.getLanguageCode()) || '')) { track = t; break; } }
+      track = track || await input.getPrimaryAudioTrack(); live();
+      let astr = null, aopts = { discard: true }, son = 'sans son';
+      if (track) {
+        const src = await track.getCodecParameterString(), codec = await track.getCodec();
+        if (src && MS.isTypeSupported(`audio/mp4; codecs="${src}"`)) { astr = src; aopts = {}; son = 'recopié (' + codec + ')'; }
+        else {
+          await decoder(codec); live();
+          if (!await track.canDecode()) throw new Error('son illisible ici');
+          const to = await M.canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: 48000 }) ? 'aac' : 'opus';
+          astr = to === 'aac' ? 'mp4a.40.2' : 'opus';
+          if (!MS.isTypeSupported(`audio/mp4; codecs="${astr}"`)) throw new Error('son illisible ici');
+          aopts = { codec: to, numberOfChannels: 2, sampleRate: 48000, quality: new M.Quality({ bitrate: 160e3 }) };
+          son = 'converti (' + codec + ' → ' + to + ')';
+        }
+      }
+
+      const ms = new MS();
+      video.disableRemotePlayback = true;   // exigé par Safari pour ce mode de lecture
+      video.src = S.blob = URL.createObjectURL(ms);
+      await once(ms, 'sourceopen'); live();
+      const sb = ms.addSourceBuffer(`video/mp4; codecs="${[vstr, astr].filter(Boolean).join(', ')}"`);
+      ms.duration = await input.computeDuration(); live();
+      const idle = async () => { while (sb.updating) await once(sb, 'updateend'); };
+      const end = () => { const b = sb.buffered; return b.length ? b.end(b.length - 1) : 0; };
+
+      /** Ajoute un morceau converti au lecteur, sans jamais prendre plus de AHEAD secondes d'avance. */
+      const append = async (data, my) => {
+        while (!S.dead && my === S.gen && end() - video.currentTime > AHEAD) await sleep(250);
+        for (let tries = 0; ; tries++) {
+          if (S.dead || my !== S.gen) return;
+          await idle();
+          try { sb.appendBuffer(data); await idle(); break; }
+          catch (e) {
+            if (e.name !== 'QuotaExceededError' || tries > 20) throw e;
+            const cut = video.currentTime - 5;   // mémoire pleine : on libère ce qui est déjà vu
+            if (sb.buffered.length && sb.buffered.start(0) < cut) { sb.remove(0, cut); await idle(); } else await sleep(500);
+          }
+        }
+        if (sb.buffered.length && video.currentTime - sb.buffered.start(0) > 90) { sb.remove(0, video.currentTime - 30); await idle(); }
+      };
+
+      /** (Re)lance la conversion à partir de l'image clé qui précède `t`. */
+      const pump = async t => {
+        const my = ++S.gen;
+        S.want = S.from = t;
+        if (S.conv) { const c = S.conv; S.conv = null; await c.cancel().catch(() => { }); }
+        await idle();
+        if (S.dead || my !== S.gen) return;
+        try { sb.abort(); } catch (e) { }
+        if (sb.buffered.length) { sb.remove(0, Infinity); await idle(); }
+        const key = t > 0.5 ? await new M.EncodedPacketSink(vt).getKeyPacket(t, { metadataOnly: true }) : null;
+        const base = key ? Math.max(0, key.timestamp) : 0;
+        if (S.dead || my !== S.gen) return;
+        S.from = base; sb.timestampOffset = base;
+        const output = new M.Output({
+          format: new M.Mp4OutputFormat({ fastStart: 'fragmented', minimumFragmentDuration: 2 }),
+          target: new M.StreamTarget(new WritableStream({ write: c => append(c.data, my) })),
+        });
+        const conv = await M.Conversion.init({
+          input, output, showWarnings: false, tags: {},
+          trim: base > 0 ? { start: base } : undefined,
+          video: v => v.id === vt.id ? {} : { discard: true },
+          audio: a => track && a.id === track.id ? aopts : { discard: true },
+        });
+        if (S.dead || my !== S.gen) return;
+        if (!conv.isValid) throw new Error('conversion impossible');
+        S.conv = conv;
+        await conv.execute();
+        if (!S.dead && my === S.gen) { await idle(); if (ms.readyState === 'open') try { ms.endOfStream(); } catch (e) { } }
+      };
+      const run = t => pump(t).catch(e => { if (!S.dead && !(e && e.name === 'ConversionCanceledError')) { stop(); onError(e); } });
+
+      /** Un saut hors de ce qui est déjà converti relance la conversion à cet endroit. */
+      S.seek = () => {
+        const t = video.currentTime, b = sb.buffered;
+        if (b.length ? (t >= b.start(0) - 0.25 && t < end() + 4) : (t >= S.from - 0.25 && t <= S.want + 4)) return;
+        clearTimeout(S.timer); S.timer = setTimeout(() => { if (!S.dead) run(video.currentTime); }, 200);
+      };
+      video.addEventListener('seeking', S.seek);
+      /** Lecture bloquée sur un trou (le navigateur a libéré ce passage pour gagner de la mémoire) : on reconvertit d'ici. */
+      S.wait = () => {
+        clearTimeout(S.hole);
+        S.hole = setTimeout(() => {
+          if (S.dead || video.readyState > 2) return;
+          const t = video.currentTime, b = sb.buffered;
+          for (let i = 0; i < b.length; i++) if (t >= b.start(i) - 0.25 && t < b.end(i)) return;
+          if (b.length && end() > t + 1) run(t);
+        }, 2500);
+      };
+      video.addEventListener('waiting', S.wait);
+      run(at);
+      return { image: vstr, son, duree: Math.round(ms.duration) };
+    })();
+    ready.catch(() => stop());
+    return { stop, ready };
+  }
+  return { can: !!MS, open };
+})();
+
+/* ============ Lecteur ============ */
+const P = { cur: null, hls: null, mkv: null, saved: 0, timer: 0, shown: false, skipped: false, idle: 0, watch: 0, relay: false };
+/**
+ * Relais : depuis une page HTTPS (app hébergée), un flux servi en HTTP simple est bloqué par le navigateur.
+ * Si la lecture directe échoue, on réessaie une fois en passant par /api/relay, et on s'en souvient pour la suite.
+ */
+const RELAY = { can: location.protocol === 'https:' || store.get('relay', false) === true, url: u => '/api/relay?u=' + enc(u) };
+const curUrl = () => P.cur ? (P.cur.kind === 'live' ? liveUrl(P.cur.id, 'm3u8') : P.cur.url) : '';
+// sur iPhone / iPad, VLC attend cette forme d'adresse ; ailleurs le préfixe vlc:// suffit
+const vlcHref = u => {
+  if (/iPad|iPhone|iPod/.test(navigator.userAgent)) return 'vlc-x-callback://x-callback-url/stream?url=' + enc(u);
+  const m = /^(https?):\/\/(.+)$/.exec(u);
+  if (m && /Android/.test(navigator.userAgent)) return `intent://${m[2]}#Intent;scheme=${m[1]};package=org.videolan.vlc;type=video/*;end`;
+  return 'vlc://' + u;
+};
+/**
+ * TV Samsung : le lecteur de la TV (AVPlay) remplace l'élément <video>. Cet objet lui en donne l'allure (src, play,
+ * pause, currentTime, duration, événements) pour que reprise, épisode suivant et zapping marchent sans changement.
+ */
+function avVideo(av) {
+  const el = document.createElement('object');
+  el.type = 'application/avplayer'; el.id = 'avp';
+  $('#v').parentNode.replaceChild(el, $('#v'));
+  const on = {};
+  let src = '', gen = 0, ready = 0, began = false, paused = true, want = false, pos = 0, dur = NaN, at = 0, late = 0;
+  const emit = t => { for (const f of (on[t] || []).slice()) try { f.call(V, { type: t }); } catch (e) { console.error(e); } };
+  const state = () => { try { return av.getState(); } catch (e) { return 'NONE'; } };
+  function close() {
+    gen++; src = ''; ready = 0; began = false; paused = true; want = false; pos = 0; dur = NaN; at = 0; late = 0;
+    try { av.stop(); } catch (e) { }
+    try { av.close(); } catch (e) { }
+  }
+  /** Piste son française quand le fichier en a une (comme les versions Android et web). */
+  function french() {
+    try {
+      const l = av.getTotalTrackInfo() || [];
+      for (let i = 0; i < l.length; i++) if (l[i].type === 'AUDIO' && /"language"\s*:\s*"fr/i.test(l[i].extra_info || '')) { av.setSelectTrack('AUDIO', l[i].index); break; }
+    } catch (e) { }
+  }
+  function start() {
+    began = true;
+    const s = state();
+    if (s === 'READY' || s === 'PAUSED') { try { av.play(); } catch (e) { return emit('error'); } }
+    if (paused) { paused = false; emit('play'); }
+  }
+  function seek(t) {
+    if (!isFinite(dur)) return;
+    pos = t = Math.max(0, Math.min(t, dur - 1));
+    try { av.seekTo(Math.floor(t * 1000), () => { }, () => { }); } catch (e) { }
+    emit('timeupdate');
+  }
+  function open(u) {
+    close(); src = u;
+    const my = gen, mine = f => function () { if (my === gen) f.apply(null, arguments); };
+    try {
+      av.open(u);
+      av.setDisplayRect(0, 0, 1920, 1080);   // repère de la TV : 1920 × 1080, même sur un écran 4K
+      try { av.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX'); } catch (e) { }
+      av.setListener({
+        onbufferingstart: mine(() => emit('waiting')),
+        onbufferingcomplete() { },
+        oncurrentplaytime: mine(ms => {
+          if (ready < 1) return;   // reste de la vidéo précédente : rien n'est encore prêt pour celle-ci
+          pos = ms / 1000;
+          if (ready < 4) { ready = 4; emit('playing'); if (late) { const t = late; late = 0; seek(t); } }
+          emit('timeupdate');
+        }),
+        // fin de lecture : seulement pour une vidéo réellement lancée (sinon on sauterait un épisode)
+        onstreamcompleted: mine(() => { if (!began || ready < 4) return; paused = true; emit('ended'); }),
+        onerror: mine(() => emit('error')),
+        onevent() { }, onsubtitlechange() { }, ondrmevent() { },
+      });
+      av.prepareAsync(mine(() => {
+        ready = 1;
+        const d = av.getDuration();
+        dur = d > 0 ? d / 1000 : Infinity;   // direct : pas de durée
+        french();
+        emit('loadedmetadata');   // le lecteur y règle la position de reprise (currentTime)
+        const go = mine(() => { if (want) start(); });
+        if (at > 0 && isFinite(dur)) {
+          const t = at; at = 0; pos = t;
+          // si la TV refuse de se placer avant de lire, on s'y place dès que l'image arrive
+          try { av.seekTo(Math.floor(t * 1000), go, mine(() => { late = t; go(); })); } catch (e) { late = t; go(); }
+        } else go();
+      }), mine(() => emit('error')));
+    } catch (e) { setTimeout(mine(() => emit('error'))); }
+  }
+  // touche Home : la TV demande de mettre le lecteur en veille, puis de le reprendre au retour
+  document.addEventListener('visibilitychange', () => { if (src) try { document.hidden ? av.suspend() : av.restore(); } catch (e) { } });
+  const V = {
+    addEventListener(t, f, o) { const g = o && o.once ? function (e) { V.removeEventListener(t, g); f.call(this, e); } : f; g.orig = f; (on[t] = on[t] || []).push(g); },
+    removeEventListener(t, f) { on[t] = (on[t] || []).filter(g => g !== f && g.orig !== f); },
+    get currentTime() { return pos; },
+    set currentTime(t) { if (!(t >= 0)) return; if (began) seek(t); else at = t; },
+    get duration() { return dur; },
+    get paused() { return paused; },
+    get readyState() { return ready; },
+    get src() { return src; },
+    set src(u) { open(u); },
+    getAttribute: n => n === 'src' && src ? src : null,
+    removeAttribute(n) { if (n === 'src') close(); },
+    load() { },
+    canPlayType: () => 'maybe',
+    play() { want = true; if (ready >= 1) start(); return Promise.resolve(); },
+    pause() { want = false; if (state() === 'PLAYING') try { av.pause(); } catch (e) { } if (!paused) { paused = true; emit('pause'); } },
+  };
+  return V;
+}
+const V = AVP ? avVideo(AVP) : $('#v');
+if (TV && !AVP) V.removeAttribute('controls');   // à la télécommande, c'est la barre du bas qui sert
+const isApple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.vendor || '').includes('Apple');
+const epLabel = e => `Saison ${e.season} · épisode ${e.num}` + (T.episode(e.title) ? ' · ' + T.episode(e.title) : '');
+function stopEngine() { clearTimeout(P.watch); if (P.hls) { try { P.hls.destroy(); } catch (e) { } P.hls = null; } if (P.mkv) { P.mkv.stop(); P.mkv = null; } V.pause(); V.removeAttribute('src'); V.load(); }
+function play(item, relay = RELAY.can && store.get('relay', false) === true) {
+  stopEngine(); hideNext();
+  P.cur = item; P.skipped = false; P.saved = 0; P.relay = relay; P.alt = null; SEEK.to = null; clearTimeout(SEEK.t);
+  const src = u => relay ? RELAY.url(u) : u;
+  $('#player').hidden = false; $('#perr').hidden = true; $('#pbot').hidden = true;
+  document.documentElement.classList.add('playing');
+  $('#pt').textContent = item.title; $('#ps').textContent = item.sub || '';
+  $('#zprev').hidden = $('#znext').hidden = !(item.kind === 'live' && item.list && item.list.length > 1);
+  wake();
+  // si rien ne démarre (flux bloqué, format muet…), on propose VLC au lieu d'un écran noir
+  P.watch = setTimeout(() => { if (P.cur === item && V.readyState < 2) fail(); }, 9000);
+  if (item.kind === 'live') return playLive(item, src);
+  const mkv = !AVP && /\.mkv(\?|$)/i.test(item.url);   // le lecteur de la TV lit le MKV et l'AVI tels quels
+  // l'AVI n'est lu par aucun navigateur, le MKV pas par Safari sans conversion : inutile d'attendre, et le relais n'y changerait rien
+  if ((!AVP && /\.(avi|wmv|flv)(\?|$)/i.test(item.url)) || (mkv && isApple && !MKV.can)) return fail(true);
+  if (mkv && MKV.can) return playMkv(item, src(item.url));
+  V.src = src(item.url);
+  if (item.pos > 0) V.addEventListener('loadedmetadata', () => { try { V.currentTime = item.pos; } catch (e) { } }, { once: true });
+  V.play().catch(() => { });
+}
+/** Film ou épisode en MKV : converti à la volée (voir MKV plus haut). */
+function playMkv(item, url) {
+  clearTimeout(P.watch);
+  P.watch = setTimeout(() => { if (P.cur === item && V.readyState < 2) fail(); }, 30000);   // la conversion démarre moins vite qu'une lecture simple
+  const h = P.mkv = MKV.open(V, url, { at: item.pos > 0 ? item.pos : 0, onError: () => { if (P.mkv === h) fail(); } });
+  h.ready.then(() => {
+    if (P.mkv !== h) return;
+    if (item.pos > 0) V.addEventListener('loadedmetadata', () => { try { V.currentTime = item.pos; } catch (e) { } }, { once: true });
+    V.play().catch(() => { });
+  }, () => { if (P.mkv === h) fail(); });
+}
+function playLive(item, src) {
+  // TV Samsung : flux .ts d'abord, comme la version Android, puis la liste .m3u8 si le .ts ne démarre pas
+  if (AVP) { P.alt = liveUrl(item.id, 'm3u8'); V.src = liveUrl(item.id, 'ts'); V.play(); return; }
+  const m3u8 = src(liveUrl(item.id, 'm3u8')), native = V.canPlayType('application/vnd.apple.mpegurl');
+  const direct = () => { V.src = m3u8; V.play().catch(() => { }); };
+  // iPhone / Safari lisent le direct tout seuls ; ailleurs on passe par hls.js, avec repli sur la lecture directe
+  if (native && isApple) return direct();
+  if (window.Hls && Hls.isSupported()) {
+    const h = P.hls = new Hls({ liveDurationInfinity: true });
+    h.on(Hls.Events.MANIFEST_PARSED, () => V.play().catch(() => { }));
+    h.on(Hls.Events.ERROR, (e, d) => { if (!d.fatal || P.hls !== h) return; h.destroy(); P.hls = null; if (native) direct(); else fail(); });
+    h.loadSource(m3u8); h.attachMedia(V);
+  } else if (native) direct(); else fail();
+}
+function fail(final) {
+  if (!P.cur) return;
+  clearTimeout(P.watch);
+  if (!final && P.alt) {   // second format proposé (direct sur TV)
+    const item = P.cur, u = P.alt; P.alt = null;
+    V.src = u; V.play().catch(() => { });
+    P.watch = setTimeout(() => { if (P.cur === item && V.readyState < 2) fail(); }, 9000);
+    return;
+  }
+  if (!final && RELAY.can && !P.relay) return play(P.cur, true);   // second essai, par le relais
+  $('#vlc').href = vlcHref(curUrl());
+  $('#perr').hidden = false;
+}
+V.addEventListener('playing', () => { clearTimeout(P.watch); $('#perr').hidden = true; if (P.relay) store.set('relay', true); });
+V.addEventListener('error', () => { if (P.cur && !P.hls && V.getAttribute('src')) fail(); });
+function wake() { const p = $('#player'); p.classList.remove('idle'); clearTimeout(P.idle); P.idle = setTimeout(() => { if (!V.paused) p.classList.add('idle'); }, 3500); }
+for (const ev of ['pointermove', 'pointerdown', 'keydown']) $('#player').addEventListener(ev, wake);
+V.addEventListener('pause', wake);
+
+/** Position de reprise ; un épisode vu jusqu'au bout laisse le suivant dans « Reprendre ». */
+function saveResume() {
+  const c = P.cur;
+  if (!c || c.kind === 'live') return;
+  const pos = V.currentTime, dur = V.duration;
+  if (!isFinite(dur) || dur <= 0) return;
+  let l = resumes().filter(r => r.k !== c.key);
+  const head = Math.min(60, dur * .05), tail = Math.min(120, dur * .1);
+  if (pos > head && pos < dur - tail) l.unshift({ k: c.key, t: c.title, img: c.img || '', pos, dur, sub: c.sub || '', sid: c.sid || 0, id: c.id, ext: c.ext });
+  else if (pos >= dur - tail) { const n = nextEp(); if (n && !l.some(r => r.k === 'e' + n.id)) l.unshift({ k: 'e' + n.id, t: c.title, img: c.img || '', pos: 0, dur: 0, sub: epLabel(n), sid: c.sid, id: n.id, ext: n.ext }); }
+  store.set('resume', l.slice(0, 20));
+}
+function closePlayer() {
+  saveResume(); stopEngine(); hideNext();
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => { });
+  $('#player').hidden = true; P.cur = null; document.documentElement.classList.remove('playing');
+  // la fiche restée ouverte derrière se met à jour (bouton « Reprendre », progression des épisodes)
+  if (S.sheet && S.sheet.draw) S.sheet.draw(); else if (S.sheet && S.sheet.film) openFilm(S.sheet.film); else render();
+}
+const nextEp = () => { const c = P.cur; if (!c || c.kind !== 'ep' || !c.eps) return null; const i = c.eps.findIndex(e => e.id === c.id); return i >= 0 ? c.eps[i + 1] || null : null; };
+function showNext(n) {
+  P.shown = true;
+  $('#nextlbl').textContent = `S${n.season} · E${n.num}` + (T.episode(n.title) ? ' · ' + T.episode(n.title) : '');
+  const box = $('#nextup'), go = $('#nextgo');
+  go.classList.remove('run'); box.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => go.classList.add('run')));   // le bouton se remplit en continu pendant le compte à rebours
+  clearTimeout(P.timer); P.timer = setTimeout(playNext, NEXT_COUNT * 1000);
+}
+function hideNext() { P.shown = false; clearTimeout(P.timer); $('#nextup').hidden = true; $('#nextgo').classList.remove('run'); }
+function playNext() {
+  const c = P.cur, n = nextEp();
+  if (!c || !n) return;
+  store.set('resume', resumes().filter(r => r.k !== c.key));   // l'épisode terminé sort de « Reprendre »
+  playEpisode(n, c.series, c.eps);
+}
+V.addEventListener('timeupdate', () => {
+  const c = P.cur;
+  if (!c || c.kind === 'live') return;
+  const now = Date.now();
+  if (now - P.saved > 5000) { P.saved = now; saveResume(); }
+  const left = V.duration - V.currentTime, n = nextEp();
+  if (n && !P.skipped && isFinite(left) && left <= NEXT_LEAD && V.currentTime >= 5) { if (!P.shown) showNext(n); }
+  else if (P.shown && left > NEXT_LEAD) hideNext();
+});
+V.addEventListener('ended', () => { if (!P.cur || P.cur.kind === 'live') return; if (nextEp() && !P.skipped) playNext(); else closePlayer(); });
+
+function playLiveFrom(ctx, i) { const l = CTX[ctx] || [], c = l[i]; if (c) play({ kind: 'live', id: c.id, title: T.channel(c.name), sub: '', list: l, idx: i }); if (c) epg(c.id).then(e => { if (P.cur && P.cur.id === c.id && e[0]) $('#ps').textContent = e[0].title; }); }
+function playFilm(it) { const r = resumes().find(r => r.k === 'v' + it.id); play({ kind: 'vod', key: 'v' + it.id, id: it.id, ext: it.ext, title: T.media(it.name), img: it.img, url: vodUrl(it.id, it.ext), pos: r ? r.pos : 0 }); }
+function playEpisode(e, series, eps) {
+  const r = resumes().find(r => r.k === 'e' + e.id), last = store.get('lastEp', {});
+  last[series.id] = e.id; store.set('lastEp', last);
+  if (S.sheet && S.sheet.series && S.sheet.series.id === series.id) S.sheet.season = e.season;
+  play({ kind: 'ep', key: 'e' + e.id, id: e.id, ext: e.ext, title: T.media(series.name), sub: epLabel(e), img: series.img, url: epUrl(e.id, e.ext), pos: r ? r.pos : 0, sid: series.id, series, eps });
+}
+async function playResume(k) {
+  const r = resumes().find(r => r.k === k);
+  if (!r) return;
+  if (!k.startsWith('e')) return play({ kind: 'vod', key: k, id: r.id, ext: r.ext, title: T.media(r.t), img: r.img, url: vodUrl(r.id, r.ext), pos: r.pos });
+  const series = { id: r.sid, name: r.t, img: r.img };
+  play({ kind: 'ep', key: k, id: r.id, ext: r.ext, title: T.media(r.t), sub: r.sub, img: r.img, url: epUrl(r.id, r.ext), pos: r.pos, sid: r.sid, series, eps: null });
+  // on recharge la série pour pouvoir enchaîner sur l'épisode suivant
+  if (r.sid) seriesInfo(r.sid).then(x => { if (P.cur && P.cur.key === k) P.cur.eps = x.eps; }).catch(() => { });
+}
+
+/* ============ Connexion ============ */
+function viewLogin(msg = '') {
+  NAV.mark.app = '';
+  $('#app').innerHTML = `<form id="login"><h1>Connecte ta source</h1>
+    <label class="field"><input id="l-server" placeholder="Serveur (ex. serveur.com)" inputmode="url" autocomplete="url" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+    <label class="field"><input id="l-user" placeholder="Identifiant" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+    <label class="field"><input id="l-pass" type="password" placeholder="Mot de passe" autocomplete="current-password" required></label>
+    <div class="err" id="l-err">${esc(msg)}</div><button class="btn" id="l-go">Se connecter</button>
+    <div class="muted">Tes identifiants restent ${WHERE}.</div></form>`;
+  NAV.fix();
+  $('#login').addEventListener('submit', async e => {
+    e.preventDefault();
+    const user = $('#l-user').value.trim(), pass = $('#l-pass').value;
+    const err = $('#l-err');
+    $('#l-go').disabled = true; err.textContent = 'Connexion…';
+    let msg = 'Adresse du serveur vide.';
+    for (const server of serverTries($('#l-server').value)) {
+      acc = { server, user, pass };
+      let r;
+      try { r = await fetch(api(null)); if (r.status >= 500 && !REFUSED.has(r.status)) r = await fetch(api(null)); }
+      catch (e) { msg = 'Serveur injoignable. Vérifie l\'adresse.'; continue; }   // adresse fausse, ou réponse bloquée par le navigateur
+      let o = null;
+      try { o = await r.json(); } catch (e) { }
+      if (r.ok && o && o.user_info && +o.user_info.auth === 1) { store.set('account', acc); S.info = o.user_info; return start(); }
+      if (REFUSED.has(r.status) || (r.ok && o && o.user_info)) { msg = 'Identifiant ou mot de passe refusé par le serveur.'; break; }
+      msg = 'Le serveur a répondu de travers (code ' + r.status + '). Réessaie dans un instant.';
+    }
+    err.textContent = msg;
+    acc = null; $('#l-go').disabled = false;
+  });
+}
+async function start() {
+  shell(); setTab('home');
+  const out = () => { acc = null; store.del('account'); viewLogin('Identifiant ou mot de passe refusé par le serveur.'); };
+  if (!S.info) get(null, '', false).then(o => { if (o.user_info && +o.user_info.auth !== 1) out(); else S.info = o.user_info; }).catch(e => { if (REFUSED.has(e.status)) out(); });
+  const [a, b, c] = await Promise.all(['live', 'vod', 'series'].map(loadCats));
+  S.cats = { live: a, vod: b, series: c };
+  render();
+}
+
+/* ============ Actions ============ */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) { if (e.target.id === 'sheet') closeSheet(); return; }
+  const d = el.dataset, id = +d.id;
+  switch (d.act) {
+    case 'tab': setTab(d.tab); break;
+    case 'retry': render(); break;
+    case 'cat': S.cat[S.tab] = d.id; S.shown = PAGE; render(); break;
+    case 'live': playLiveFrom(d.ctx, +d.i); break;
+    case 'zap': zap(+d.d); break;
+    case 'fav': { const c = (CTX[d.ctx] || [])[+d.i]; if (!c) break; let f = favs(); const on = f.some(x => x.id === c.id); f = on ? f.filter(x => x.id !== c.id) : f.concat([{ id: c.id, num: c.num, name: c.name, icon: c.icon }]); store.set('favs', f); el.setAttribute('aria-pressed', String(!on)); if (S.cat.live === 'fav' && S.tab === 'live') render(); break; }
+    case 'open': { const it = findItem(d.kind, id); if (it) (it.series ? openSeries : openFilm)(it); break; }
+    case 'resume': playResume(d.k); break;
+    case 'close-sheet': closeSheet(); render(); break;
+    case 'play-film': if (S.sheet && S.sheet.film) playFilm(S.sheet.film); break;
+    case 'season': if (S.sheet) { S.sheet.season = +d.id; S.sheet.draw(); } break;
+    case 'play-ep': { const st = S.sheet, ep = st && st.eps.find(x => x.id === id); if (ep) playEpisode(ep, st.series, st.eps); break; }
+    case 'close-player': closePlayer(); break;
+    case 'open-vlc': { const u = curUrl(); if (u) { V.pause(); location.href = vlcHref(u); } break; }
+    case 'next-now': playNext(); break;
+    case 'next-skip': P.skipped = true; hideNext(); break;
+    case 'copy-url': { const u = P.cur && (P.cur.kind === 'live' ? liveUrl(P.cur.id, 'm3u8') : P.cur.url); if (u && navigator.clipboard) navigator.clipboard.writeText(u).then(() => toast('Lien copié'), () => toast('Copie impossible')); break; }
+    case 'region': S.regions.has(d.id) ? S.regions.delete(d.id) : S.regions.add(d.id); store.set('regions', [...S.regions]); S.cat = { live: null, vod: null, series: null }; render(); break;
+    case 'refresh': mem.clear(); epgMem.clear(); ensureIndex(true); start(); toast('Listes actualisées'); break;
+    case 'logout': acc = null; store.del('account'); mem.clear(); idbClear(); IX.parts = [null, null, null]; IX.started = false; viewLogin(); break;
+  }
+});
+document.addEventListener('keydown', e => { if (TV || e.key !== 'Escape') return; if (!$('#player').hidden) closePlayer(); else if (!$('#sheet').hidden) { closeSheet(); render(); } });
+window.addEventListener('pagehide', saveResume);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveResume(); });
+
+/* ============ Télécommande ============ */
+function zap(d) { const c = P.cur; if (!c || !c.list) return; const i = (c.idx + d + c.list.length) % c.list.length; const ctx = Object.keys(CTX).find(k => CTX[k] === c.list); if (ctx) playLiveFrom(ctx, i); }
+
+/** Lecteur : barre du bas (TV), sauts groupés (une touche maintenue cumule les sauts, appliqués d'un coup). */
+const SEEK = { to: null, t: 0 };
+function drawBar() {
+  if (!TV) return;
+  const c = P.cur, b = $('#pbot'), d = V.duration;
+  if (!c || c.kind === 'live' || !isFinite(d) || d <= 0) { b.hidden = true; return; }
+  const t = SEEK.to != null ? SEEK.to : V.currentTime;
+  b.hidden = false;
+  $('#pcur').textContent = fmt(t); $('#pdur').textContent = fmt(d);
+  $('#pfill').style.width = Math.min(100, t / d * 100) + '%';
+  $('#pst').innerHTML = V.paused ? I.pause : I.play;
+}
+for (const ev of ['timeupdate', 'play', 'pause', 'playing']) V.addEventListener(ev, drawBar);
+function seekSoon(t) {
+  const d = V.duration;
+  if (!isFinite(d) || d <= 0) return;
+  SEEK.to = Math.max(0, Math.min(t, d - 2)); drawBar();
+  clearTimeout(SEEK.t);
+  SEEK.t = setTimeout(() => { const x = SEEK.to; SEEK.to = null; if (x != null) V.currentTime = x; drawBar(); }, 450);
+}
+const skip = s => seekSoon((SEEK.to != null ? SEEK.to : V.currentTime) + s);
+
+/** Touches pendant la lecture. Film : OK pause, ←/→ −10 s / +30 s, 1–9 saut à 10–90 %. Direct : ↑/↓ et P+/P− zappent. */
+function playerKey(k) {
+  const c = P.cur;
+  if (!c) return false;
+  wake();
+  if (k === 'back' && P.shown) { P.skipped = true; hideNext(); return true; }
+  if (k === 'back' || k === 'stop') { closePlayer(); return true; }
+  if (!$('#perr').hidden) return true;
+  if (k === 'ok' && P.shown) { playNext(); return true; }
+  if (c.kind === 'live') {
+    // flèches : comme la liste à l'écran (bas = chaîne du dessous, comme les boutons de la version web) ; CH+ / CH− : comme une TV
+    if (k === 'down' || k === 'chup') zap(1); else if (k === 'up' || k === 'chdown') zap(-1);
+    return true;
+  }
+  if (k === 'ok' || k === 'playpause') { if (V.paused) V.play().catch(() => { }); else V.pause(); }
+  else if (k === 'play') V.play().catch(() => { });
+  else if (k === 'pause') V.pause();
+  else if (k === 'left' || k === 'rew') skip(-10);
+  else if (k === 'right' || k === 'ff') skip(30);
+  else if (/^d[1-9]$/.test(k)) seekSoon(V.duration * +k[1] / 10);
+  else if (k === 'd0') seekSoon(0);
+  return true;
+}
+
+/** Navigation aux flèches : le focus va à l'élément le plus proche dans la direction, rangée par rangée. */
+const NAV = {
+  mark: { app: '', sheet: '' },   // dernier élément choisi (page, fiche), retrouvé après chaque nouveau rendu
+  auto: false, editing: null, bye: 0, t: 0,
+  scope: () => $('#sheet').hidden ? $('#app') : $('#sheet'),
+  items: scope => [].slice.call(scope.querySelectorAll('button:not([disabled]),input,a[href]')).filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }),
+  key: el => { const d = el.dataset || {}; return [el.id, d.act, d.tab, d.id, d.i, d.k, d.kind, d.ctx].join('|'); },
+  go(el, how, auto) {
+    if (el.tagName === 'INPUT' && el !== NAV.editing) el.readOnly = true;
+    NAV.auto = !!auto; el.focus({ preventScroll: true }); NAV.auto = false;
+    if (el.closest('#nav')) window.scrollTo(0, 0);
+    else el.scrollIntoView(how === 'h' ? { block: 'nearest', inline: 'nearest' } : { block: 'center', inline: 'nearest' });
+  },
+  pref(scope, items) {
+    if (scope.id === 'sheet') return $('#sheet .ep.last') || $('#sheet [data-act=play-film]') || $('#sheet .ep') || items.filter(x => !x.classList.contains('close'))[0] || items[0];
+    return $('#nav button[aria-current]') || items[0];
+  },
+  /** Après un rendu : remet le focus là où il était, sinon (ou si `force`) sur l'élément par défaut. */
+  fix(force) {
+    if (!TV || !$('#player').hidden) return;
+    const scope = NAV.scope(), a = document.activeElement;
+    if (a && a !== document.body && scope.contains(a)) return;
+    const items = NAV.items(scope), m = NAV.mark[scope.id === 'sheet' ? 'sheet' : 'app'];
+    const kept = m ? items.filter(x => NAV.key(x) === m)[0] : null;
+    const el = kept || ((force || !m) && NAV.pref(scope, items));
+    clearTimeout(NAV.t);
+    if (el) NAV.go(el, 'v', !kept);
+    else NAV.t = setTimeout(() => NAV.fix(true), 1500);   // l'élément reviendra peut-être avec la suite du chargement
+  },
+  move(dir) {
+    const scope = NAV.scope(), cur = document.activeElement;
+    if (!cur || cur === document.body || !scope.contains(cur)) return NAV.fix(true);
+    const a = cur.getBoundingClientRect(), ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2, h = dir === 'left' || dir === 'right';
+    const cand = [];
+    for (const el of NAV.items(scope)) {
+      if (el === cur) continue;
+      const b = el.getBoundingClientRect(), bx = (b.left + b.right) / 2, by = (b.top + b.bottom) / 2;
+      let main;
+      if (dir === 'right') { if (bx <= a.right) continue; main = b.left - a.right; }
+      else if (dir === 'left') { if (bx >= a.left) continue; main = a.left - b.right; }
+      else if (dir === 'down') { if (by <= a.bottom) continue; main = b.top - a.bottom; }
+      else { if (by >= a.top) continue; main = a.top - b.bottom; }
+      cand.push({ el, main: Math.max(0, main), cross: h ? Math.abs(by - ay) : Math.abs(bx - ax) });
+    }
+    if (!cand.length) return;
+    // la rangée (ou colonne) la plus proche d'abord, puis l'élément le mieux aligné dans celle-ci
+    const near = Math.min.apply(null, cand.map(c => c.main));
+    let best = null;
+    for (const c of cand) if (c.main <= near + 24 && (!best || c.cross < best.cross)) best = c;
+    NAV.go(best.el, h ? 'h' : 'v');
+  },
+  /** Retour : ferme la fiche, sinon remonte au menu, sinon revient à l'Accueil, sinon quitte (deux appuis). */
+  back() {
+    if (!$('#sheet').hidden) { closeSheet(); render(); return; }
+    const a = document.activeElement, tab = () => $('#nav button[aria-current]') || $('#nav button');
+    if ($('#nav') && !(a && a.closest && a.closest('#nav'))) return NAV.go(tab(), 'v');
+    if ($('#nav') && S.tab !== 'home') { setTab('home'); return NAV.go(tab(), 'v'); }
+    if (Date.now() - NAV.bye < 2500) { try { tizen.application.getCurrentApplication().exit(); } catch (e) { } return; }
+    NAV.bye = Date.now(); toast('Appuie encore sur Retour pour quitter');
+  },
+  // champ de saisie : le clavier de la TV ne s'ouvre qu'après OK, pas au simple passage du focus
+  type(el) { el.readOnly = false; el.blur(); NAV.editing = el; el.focus(); },
+  done(el, k) { NAV.editing = null; el.readOnly = true; if (k !== 'cancel' && el.form) NAV.move('down'); },
+};
+const KEYS = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', 13: 'ok', 27: 'back', 10009: 'back', 10252: 'playpause', 415: 'play', 19: 'pause', 413: 'stop', 417: 'ff', 412: 'rew', 427: 'chup', 428: 'chdown', 65376: 'done', 65385: 'cancel' };
+function onKey(e) {
+  let k = KEYS[e.keyCode];
+  if (!k && e.keyCode >= 48 && e.keyCode <= 57) k = 'd' + (e.keyCode - 48);
+  if (!k) return;
+  const a = document.activeElement;
+  if (!$('#player').hidden) { if (playerKey(k)) e.preventDefault(); return; }
+  if (a && a === NAV.editing) {   // saisie en cours : les touches vont au champ
+    if (k === 'done' || k === 'cancel' || k === 'ok' || k === 'back') { e.preventDefault(); NAV.done(a, k === 'back' ? 'cancel' : k); }
+    else if (k === 'up' || k === 'down') { e.preventDefault(); NAV.done(a, 'cancel'); NAV.move(k); }
+    return;
+  }
+  if (/^d\d$/.test(k) || k === 'done' || k === 'cancel') return;
+  e.preventDefault();
+  if (k === 'back') return NAV.back();
+  if (k === 'ok') { if (!a || a === document.body) return NAV.fix(true); if (a.tagName === 'INPUT') return NAV.type(a); return a.click(); }
+  if (k === 'left' || k === 'right' || k === 'up' || k === 'down') NAV.move(k);
+}
+if (TV) {
+  document.addEventListener('keydown', onKey, true);
+  document.addEventListener('focusin', e => {
+    const t = e.target;
+    if (t.tagName === 'INPUT' && t !== NAV.editing) t.readOnly = true;
+    if (NAV.auto) return;
+    const s = $('#sheet').contains(t) ? 'sheet' : $('#app').contains(t) ? 'app' : null;
+    if (s) NAV.mark[s] = NAV.key(t);
+  });
+  document.addEventListener('focusout', e => { if (e.target === NAV.editing) { NAV.editing = null; e.target.readOnly = true; } });
+  // touches que la TV garde pour elle si l'appli ne les demande pas
+  if (window.tizen && tizen.tvinputdevice) for (const k of ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFastForward', 'MediaRewind', 'ChannelUp', 'ChannelDown', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9']) try { tizen.tvinputdevice.registerKey(k); } catch (e) { }
+  // moteurs anciens sans « gap » dans les rangées flex : marges de remplacement (voir le CSS html.nogap)
+  const g = document.createElement('div');
+  g.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute';
+  g.innerHTML = '<div></div><div></div>';
+  document.body.appendChild(g);
+  if (g.scrollHeight !== 1) document.documentElement.classList.add('nogap');
+  // et un <button> en colonne dont le contenu ne prend pas toute la largeur (avant Chromium 83)
+  g.innerHTML = '<button style="display:flex;flex-direction:column;width:100px;padding:0;border:0"><div style="height:1px"></div></button>';
+  if (g.firstChild.firstChild.offsetWidth < 100) document.documentElement.classList.add('oldbtn');
+  document.body.removeChild(g);
+  $('#perr > div').textContent = 'Lecture impossible sur cette TV. Retour pour revenir.';
+}
+
+if (acc) start(); else viewLogin();
+</script>
+</body>
+</html>

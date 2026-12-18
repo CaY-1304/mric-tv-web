@@ -1,0 +1,12 @@
+demo
+servir.sh
+README.md
+.DS_Store
+.env*
+.vercel
+.gitignore
+diagnostic.py
+.claude
+
+tizen
+CLAUDE.md

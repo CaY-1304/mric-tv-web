@@ -1,0 +1,7 @@
+.vercel
+.env*
+.DS_Store
+demo/media/
+tizen/build/
+*.wgt
+.claude/settings.local.json
